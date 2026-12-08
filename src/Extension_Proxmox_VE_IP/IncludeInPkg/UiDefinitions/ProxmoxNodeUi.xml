@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<uidefinition xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://prd-use-rad-assets.azurewebsites.net/ExtensionsSchemaDefinition.xsd">
+  <version ver="3.0" />
+  <tile icon="{TileIcon}" status="{TileStatus}" navigation="show:main" showinhomepage="#false" showinroompage="#true" />
+  <layouts>
+    <layout id="main" isdefaultlayout="#true" title="^AppTitle" subtitle="{TileStatus}">
+      <controls>
+        <subheader id="nodeHeader" label="^NodeSection" />
+        <textdisplay id="nodeMetrics" title="{NodeTitle}" line1label="{CpuAndLoad}" line2label="{MemoryUsage}" line3label="{UptimeAndVersion}" />
+        <textdisplay id="nodeHealth" title="^StatusTitle" line1label="{GuestsSummary}" line2label="{HealthMessage}" />
+
+        <subheader id="guestsHeader" label="^GuestsSection" />
+        <listbutton id="guestListBtn" label="^ManageGuests" source="{GuestList}" itemlabel="{.DisplayLabel}" navigation="show:guestDetail" navigationparameters="{.}" enabled="{ControlsEnabled}" />
+
+        <subheader id="maintenanceHeader" label="^MaintenanceSection" />
+        <buttongroup>
+          <button id="refreshBtn" label="^Refresh" action="command:RefreshStatus" />
+          <button id="rebootNodeBtn" label="^RebootNode" navigation="showalert:confirmRebootNode" enabled="{ControlsEnabled}" />
+          <button id="shutdownNodeBtn" label="^ShutdownNode" navigation="showalert:confirmShutdownNode" enabled="{ControlsEnabled}" />
+        </buttongroup>
+      </controls>
+    </layout>
+
+    <layout id="guestDetail" isdefaultlayout="#false" title="$guest.Name" subtitle="$guest.Subtitle" inputparameters="$guest">
+      <controls>
+        <subheader id="guestInfoHeader" label="^GuestInfoSection" />
+        <textdisplay id="guestDetailsDisplay" title="$guest.Name" line1label="$guest.StatusLine" line2label="$guest.ResourcesLine" line3label="$guest.UptimeLine" />
+
+        <subheader id="guestActionsHeader" label="^GuestActionsSection" />
+        <buttongroup>
+          <button id="startGuestBtn" label="^Start" action="command:StartGuest" actionparameters="$guest.GuestKey" />
+          <button id="shutdownGuestBtn" label="^Shutdown" navigation="showalert:confirmShutdownGuest" navigationparameters="$guest" />
+        </buttongroup>
+        <buttongroup>
+          <button id="rebootGuestBtn" label="^Reboot" navigation="showalert:confirmRebootGuest" navigationparameters="$guest" />
+          <button id="stopGuestBtn" label="^ForceStop" navigation="showalert:confirmStopGuest" navigationparameters="$guest" />
+        </buttongroup>
+      </controls>
+    </layout>
+  </layouts>
+  <alerts>
+    <confirmation id="confirmShutdownGuest" messagelabel="^ConfirmShutdownGuestMessage" cancelbuttonlabel="^Cancel" proceedbuttonlabel="^Shutdown" proceedaction="command:ShutdownGuest" actionparameters="$guest.GuestKey" inputparameters="$guest" />
+    <confirmation id="confirmRebootGuest" messagelabel="^ConfirmRebootGuestMessage" cancelbuttonlabel="^Cancel" proceedbuttonlabel="^Reboot" proceedaction="command:RebootGuest" actionparameters="$guest.GuestKey" inputparameters="$guest" />
+    <confirmation id="confirmStopGuest" messagelabel="^ConfirmStopGuestMessage" cancelbuttonlabel="^Cancel" proceedbuttonlabel="^ForceStop" proceedaction="command:StopGuest" actionparameters="$guest.GuestKey" inputparameters="$guest" />
+    <confirmation id="confirmRebootNode" messagelabel="^ConfirmRebootNodeMessage" cancelbuttonlabel="^Cancel" proceedbuttonlabel="^RebootNode" proceedaction="command:RebootNode" />
+    <confirmation id="confirmShutdownNode" messagelabel="^ConfirmShutdownNodeMessage" cancelbuttonlabel="^Cancel" proceedbuttonlabel="^ShutdownNode" proceedaction="command:ShutdownNode" />
+  </alerts>
+</uidefinition>

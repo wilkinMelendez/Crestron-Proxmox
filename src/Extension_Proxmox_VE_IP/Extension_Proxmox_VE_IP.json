@@ -1,0 +1,157 @@
+{
+  "CrestronSerialDeviceApi": {
+    "DeviceSupport": {},
+    "DeviceSupport2": [],
+    "GeneralInformation": {
+      "DeviceType": "Utility",
+      "Manufacturer": "Proxmox",
+      "BaseModel": "Proxmox VE Node",
+      "VersionDate": "2026-12-07 16:20:00.000",
+      "DriverVersion": "1.0.0",
+      "SdkVersion": "16.00.000",
+      "Description": "Crestron Home Extension Driver for Proxmox VE Node monitoring and QEMU VM / LXC container power control over local HTTPS REST API",
+      "Guid": "a4d91e52-6c38-4b7f-9e12-8f204c7d3b61",
+      "DependencyGroup": "",
+      "Developer": {
+        "Company": "Wilkin Melendez",
+        "Contact": "Wilkin Melendez",
+        "Email": "support@example.com",
+        "Website": "https://github.com/wilkinMelendez/Crestron-Proxmox",
+        "PhoneNumber": "000-000-0000"
+      },
+      "ExtensionDeviceData": {
+        "IsExtensionDevice": true,
+        "IsMediaDevice": false,
+        "IsMediaSource": false
+      },
+      "SupportedSeries": [
+        "Proxmox VE"
+      ],
+      "SupportedModels": [
+        "Proxmox VE Node",
+        "Proxmox VE 8",
+        "Proxmox VE 9"
+      ]
+    },
+    "Api": {
+      "Communication": {
+        "CommunicationType": 1,
+        "Protocol": -1,
+        "Baud": -1,
+        "Parity": -1,
+        "HwHandshake": -1,
+        "SwHandshake": -1,
+        "DataBits": 0,
+        "StopBits": -1,
+        "Port": 8006,
+        "EnableAutoPolling": true,
+        "EnableAutoReconnect": true,
+        "TimeBetweenCommands": 250,
+        "ResponseTimeout": 8000,
+        "WaitForResponse": false,
+        "IpProtocol": 0,
+        "IsUserAdjustable": false,
+        "Authentication": {
+          "Type": "None",
+          "Required": false
+        },
+        "IsSecure": true,
+        "UserAdjustableProperties": [],
+        "DeviceId": 0
+      }
+    },
+    "UserAttributes": [
+      {
+        "TypeName": "Custom",
+        "ParameterId": "ApiTokenId",
+        "Label": "API Token ID (e.g. crestron@pve!home)",
+        "Description": "Proxmox VE API Token ID in format user@realm!tokenname. Create in Datacenter -> Permissions -> API Tokens.",
+        "Persistent": true,
+        "RequiredForConnection": "Before",
+        "Data": {
+          "DataType": "String",
+          "Mask": "",
+          "DefaultValue": ""
+        }
+      },
+      {
+        "TypeName": "Custom",
+        "ParameterId": "ApiTokenSecret",
+        "Label": "API Token Secret (UUID)",
+        "Description": "Proxmox VE API Token secret value generated when creating the token.",
+        "Persistent": true,
+        "RequiredForConnection": "Before",
+        "Data": {
+          "DataType": "String",
+          "Mask": "*",
+          "DefaultValue": ""
+        }
+      },
+      {
+        "TypeName": "Custom",
+        "ParameterId": "NodeName",
+        "Label": "Node Name (optional, blank = auto-detect)",
+        "Description": "Target Proxmox node name (e.g. pve). Leave blank to automatically use the first online node.",
+        "Persistent": true,
+        "RequiredForConnection": "None",
+        "Data": {
+          "DataType": "String",
+          "Mask": "",
+          "DefaultValue": ""
+        }
+      },
+      {
+        "TypeName": "Custom",
+        "ParameterId": "PollIntervalSeconds",
+        "Label": "Poll Interval (seconds, 5-120)",
+        "Description": "How often Crestron Home polls node metrics and VM/LXC status.",
+        "Persistent": true,
+        "RequiredForConnection": "None",
+        "Data": {
+          "DataType": "Number",
+          "Mask": "",
+          "DefaultValue": "10"
+        }
+      },
+      {
+        "TypeName": "Custom",
+        "ParameterId": "CpuAlertThresholdPercent",
+        "Label": "High CPU Alert Threshold (%, 1-100)",
+        "Description": "Triggers the High CPU Alert event when node CPU usage meets or exceeds this percentage.",
+        "Persistent": true,
+        "RequiredForConnection": "None",
+        "Data": {
+          "DataType": "Number",
+          "Mask": "",
+          "DefaultValue": "85"
+        }
+      },
+      {
+        "TypeName": "Custom",
+        "ParameterId": "MemoryAlertThresholdPercent",
+        "Label": "High Memory Alert Threshold (%, 1-100)",
+        "Description": "Triggers the High Memory Alert event when node RAM usage meets or exceeds this percentage.",
+        "Persistent": true,
+        "RequiredForConnection": "None",
+        "Data": {
+          "DataType": "Number",
+          "Mask": "",
+          "DefaultValue": "85"
+        }
+      },
+      {
+        "TypeName": "Custom",
+        "ParameterId": "IgnoreSslErrors",
+        "Label": "Accept Self-Signed HTTPS Certificate (true/false)",
+        "Description": "Set to true to allow Proxmox VE's default self-signed TLS certificate on the local network.",
+        "Persistent": true,
+        "RequiredForConnection": "None",
+        "Data": {
+          "DataType": "Boolean",
+          "Mask": "",
+          "DefaultValue": "true"
+        }
+      }
+    ]
+  }
+}

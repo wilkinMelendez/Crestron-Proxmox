@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\..\src\Extension_Proxmox_VE_IP\Models\*.cs" LinkBase="DriverSource\Models" />
+    <Compile Include="..\..\src\Extension_Proxmox_VE_IP\Protocol\ProxmoxApiClient.cs" LinkBase="DriverSource\Protocol" />
+    <Compile Include="..\..\src\Extension_Proxmox_VE_IP\Protocol\ProxmoxNodeController.cs" LinkBase="DriverSource\Protocol" />
+  </ItemGroup>
+</Project>

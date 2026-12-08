@@ -1,0 +1,21 @@
+# .NET / Visual Studio
+bin/
+obj/
+*.user
+*.suo
+*.vs/
+.vs/
+*.nupkg
+*.snupkg
+packages/
+TestResults/
+
+# Crestron build artifacts
+*.pkg
+*.dat
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
