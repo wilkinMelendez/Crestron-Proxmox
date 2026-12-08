@@ -4,9 +4,11 @@ Driver tipo **Crestron Home Extension (`AExtensionDevice` / RAD SDK V1)** para m
 
 ## Características
 
+- **Soporte nativo de Cluster y Nodo Individual**:
+  - **Modo Cluster (`NodeName` vacío o `*`)**: usa `GET /api2/json/cluster/resources` para agregar métricas de todos los nodos online (`2/3 Nodes Online`), listar **todas las VMs y LXCs de todo el cluster** identificando su nodo (`[VM 108 · pve02] W11`), y enrutar comandos Start/Shutdown/Reboot/Stop al nodo exacto que aloja la VM (incluso tras migraciones).
+  - **Modo Nodo Individual (`NodeName` = ej. `pve02`)**: monitorea y controla exclusivamente ese nodo.
 - **Integración 100% local sobre HTTPS REST API (`/api2/json`)**:
   - Autenticación segura mediante **API Token** (`PVEAPIToken`), sin sesiones que expiren.
-  - Auto-detección automática del nombre del nodo (si `NodeName` se deja en blanco).
   - Soporte opcional para el certificado TLS autofirmado por defecto de Proxmox (`IgnoreSslErrors = true`).
 - **Card / Tile en Crestron Home** (categoría `Utility`):
   - **Room Tile**: muestra VMs/LXCs en ejecución y uso de CPU (ej. `6/8 Running · CPU 14%`) e ícono de alerta en caso de caída o sobrecarga.

@@ -10,8 +10,8 @@ using Extension_Proxmox_VE_IP.Models;
 namespace Extension_Proxmox_VE_IP.Protocol
 {
     /// <summary>
-    /// Hardware-independent controller for a Proxmox VE node.
-    /// Manages polling, UI formatting, guest power commands, and edge-triggered health events.
+    /// Hardware-independent controller for a Proxmox VE node or full Proxmox VE cluster.
+    /// Manages polling, UI formatting, cross-node guest power commands, and edge-triggered alerts.
     /// </summary>
     public sealed class ProxmoxNodeController : IDisposable
     {
@@ -177,9 +177,7 @@ namespace Extension_Proxmox_VE_IP.Protocol
             await _ioLock.WaitAsync().ConfigureAwait(false);
             try
             {
-                var nodeStatus = await _apiClient.GetNodeStatusAsync().ConfigureAwait(false);
-                var guests = await _apiClient.GetGuestsAsync().ConfigureAwait(false);
-                ApplyOnlineState(nodeStatus, guests);
+                await RefreshUnlockedAsync().ConfigureAwait(false);
             }
             catch (Exception ex)
             {
@@ -194,13 +192,16 @@ namespace Extension_Proxmox_VE_IP.Protocol
 
         public Task ExecuteGuestActionByKeyAsync(string guestKey, string action)
         {
-            if (!TryParseGuestKey(guestKey, out var guestType, out var vmId))
-                throw new ArgumentException($"Invalid guest key '{guestKey}'. Expected format 'qemu:100' or 'lxc:200'.", nameof(guestKey));
+            if (!TryParseGuestKey(guestKey, out var nodeName, out var guestType, out var vmId))
+                throw new ArgumentException($"Invalid guest key '{guestKey}'. Expected 'node:qemu:100' or 'qemu:100'.", nameof(guestKey));
 
-            return ExecuteGuestActionAsync(guestType, vmId, action);
+            return ExecuteGuestActionAsync(nodeName, guestType, vmId, action);
         }
 
-        public async Task ExecuteGuestActionAsync(ProxmoxGuestType guestType, int vmId, string action)
+        public Task ExecuteGuestActionAsync(ProxmoxGuestType guestType, int vmId, string action) =>
+            ExecuteGuestActionAsync(string.Empty, guestType, vmId, action);
+
+        public async Task ExecuteGuestActionAsync(string nodeName, ProxmoxGuestType guestType, int vmId, string action)
         {
             if (_apiClient == null)
                 throw new InvalidOperationException("Proxmox VE host is not initialized.");
@@ -208,10 +209,8 @@ namespace Extension_Proxmox_VE_IP.Protocol
             await _ioLock.WaitAsync().ConfigureAwait(false);
             try
             {
-                await _apiClient.ExecuteGuestActionAsync(guestType, vmId, action).ConfigureAwait(false);
-                var nodeStatus = await _apiClient.GetNodeStatusAsync().ConfigureAwait(false);
-                var guests = await _apiClient.GetGuestsAsync().ConfigureAwait(false);
-                ApplyOnlineState(nodeStatus, guests);
+                await _apiClient.ExecuteGuestActionAsync(nodeName, guestType, vmId, action).ConfigureAwait(false);
+                await RefreshUnlockedAsync().ConfigureAwait(false);
             }
             finally
             {
@@ -237,8 +236,12 @@ namespace Extension_Proxmox_VE_IP.Protocol
             }
         }
 
-        public static bool TryParseGuestKey(string guestKey, out ProxmoxGuestType guestType, out int vmId)
+        /// <summary>
+        /// Parses either "pve02:qemu:108" (Cluster mode) or "qemu:108" (Single-Node mode).
+        /// </summary>
+        public static bool TryParseGuestKey(string guestKey, out string nodeName, out ProxmoxGuestType guestType, out int vmId)
         {
+            nodeName = string.Empty;
             guestType = ProxmoxGuestType.Qemu;
             vmId = 0;
 
@@ -246,17 +249,48 @@ namespace Extension_Proxmox_VE_IP.Protocol
                 return false;
 
             var parts = guestKey.Split(':');
-            if (parts.Length != 2)
-                return false;
+            string typeStr;
+            string idStr;
 
-            if (string.Equals(parts[0], "qemu", StringComparison.OrdinalIgnoreCase))
+            if (parts.Length == 3)
+            {
+                nodeName = parts[0].Trim();
+                typeStr = parts[1].Trim();
+                idStr = parts[2].Trim();
+            }
+            else if (parts.Length == 2)
+            {
+                typeStr = parts[0].Trim();
+                idStr = parts[1].Trim();
+            }
+            else
+            {
+                return false;
+            }
+
+            if (string.Equals(typeStr, "qemu", StringComparison.OrdinalIgnoreCase))
                 guestType = ProxmoxGuestType.Qemu;
-            else if (string.Equals(parts[0], "lxc", StringComparison.OrdinalIgnoreCase))
+            else if (string.Equals(typeStr, "lxc", StringComparison.OrdinalIgnoreCase))
                 guestType = ProxmoxGuestType.Lxc;
             else
                 return false;
 
-            return int.TryParse(parts[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out vmId) && vmId > 0;
+            return int.TryParse(idStr, NumberStyles.Integer, CultureInfo.InvariantCulture, out vmId) && vmId > 0;
+        }
+
+        private async Task RefreshUnlockedAsync()
+        {
+            if (_apiClient.IsClusterMode)
+            {
+                var snapshot = await _apiClient.GetClusterSnapshotAsync().ConfigureAwait(false);
+                ApplyOnlineState(snapshot.Summary, snapshot.Guests);
+            }
+            else
+            {
+                var nodeStatus = await _apiClient.GetNodeStatusAsync().ConfigureAwait(false);
+                var guests = await _apiClient.GetGuestsAsync().ConfigureAwait(false);
+                ApplyOnlineState(nodeStatus, guests);
+            }
         }
 
         private void ApplyOnlineState(ProxmoxNodeStatus node, List<ProxmoxGuestInfo> guests)
@@ -270,6 +304,7 @@ namespace Extension_Proxmox_VE_IP.Protocol
             var totalCount = guests.Count;
             var highCpu = node.CpuPercent >= _cpuAlertThreshold;
             var highMem = node.MemoryPercent >= _memoryAlertThreshold;
+            var hasOfflineNodes = node.IsClusterMode && node.TotalNodesCount > 0 && node.OnlineNodesCount < node.TotalNodesCount;
 
             var usedGb = BytesToGiB(node.MemoryUsedBytes);
             var totalGb = BytesToGiB(node.MemoryTotalBytes);
@@ -283,10 +318,25 @@ namespace Extension_Proxmox_VE_IP.Protocol
                 healthMessage = $"Alert: High CPU Usage ({cpuText}%)";
             else if (highMem)
                 healthMessage = $"Alert: High Memory Usage ({memPctText}%)";
+            else if (hasOfflineNodes)
+                healthMessage = $"Warning: {node.OnlineNodesCount}/{node.TotalNodesCount} Cluster Nodes Online";
             else
                 healthMessage = "Status: Healthy";
 
-            var uiGuests = guests.Select(FormatGuestUiItem).ToList();
+            var showNodeBadge = node.IsClusterMode && node.TotalNodesCount > 1;
+            var uiGuests = guests.Select(g => FormatGuestUiItem(g, showNodeBadge)).ToList();
+
+            var nodeTitle = node.IsClusterMode
+                ? $"Proxmox Cluster ({node.OnlineNodesCount}/{node.TotalNodesCount} Nodes Online)"
+                : $"Node: {node.NodeName} ({_host})";
+
+            var cpuAndLoad = node.LoadAverage1m.HasValue
+                ? $"CPU: {cpuText}%  |  Load: {node.LoadAverage1m.Value.ToString("F2", CultureInfo.InvariantCulture)}"
+                : $"Cluster CPU: {cpuText}%  |  Nodes: {node.OnlineNodesCount}/{node.TotalNodesCount}";
+
+            var uptimeLine = string.IsNullOrEmpty(node.PveVersion)
+                ? $"Uptime: {FormatUptime(node.UptimeSeconds)}"
+                : $"Uptime: {FormatUptime(node.UptimeSeconds)}  |  {ShortPveVersion(node.PveVersion)}";
 
             var state = new ProxmoxNodeUiState
             {
@@ -294,12 +344,10 @@ namespace Extension_Proxmox_VE_IP.Protocol
                 ControlsEnabled = true,
                 TileIcon = (highCpu || highMem) ? IconAlert : IconOnline,
                 TileStatus = $"{runningCount}/{totalCount} Running · CPU {Math.Round(node.CpuPercent).ToString(CultureInfo.InvariantCulture)}%",
-                NodeTitle = $"Node: {node.NodeName} ({_host})",
-                CpuAndLoad = $"CPU: {cpuText}%  |  Load: {node.LoadAverage1m.ToString("F2", CultureInfo.InvariantCulture)}",
+                NodeTitle = nodeTitle,
+                CpuAndLoad = cpuAndLoad,
                 MemoryUsage = $"RAM: {usedGb.ToString("F1", CultureInfo.InvariantCulture)} / {totalGb.ToString("F1", CultureInfo.InvariantCulture)} GiB ({memPctText}%)",
-                UptimeAndVersion = string.IsNullOrEmpty(node.PveVersion)
-                    ? $"Uptime: {FormatUptime(node.UptimeSeconds)}"
-                    : $"Uptime: {FormatUptime(node.UptimeSeconds)}  |  {ShortPveVersion(node.PveVersion)}",
+                UptimeAndVersion = uptimeLine,
                 GuestsSummary = $"Running: {runningCount} of {totalCount}  (VMs: {guests.Count(g => g.Type == ProxmoxGuestType.Qemu)}, LXCs: {guests.Count(g => g.Type == ProxmoxGuestType.Lxc)})",
                 HealthMessage = healthMessage,
                 Guests = uiGuests
@@ -342,19 +390,27 @@ namespace Extension_Proxmox_VE_IP.Protocol
                 NodeOffline?.Invoke(this, EventArgs.Empty);
         }
 
-        private static ProxmoxGuestUiItem FormatGuestUiItem(ProxmoxGuestInfo guest)
+        private static ProxmoxGuestUiItem FormatGuestUiItem(ProxmoxGuestInfo guest, bool includeNodeName)
         {
             var statusLabel = guest.IsRunning ? "Running" : CultureInfo.InvariantCulture.TextInfo.ToTitleCase(guest.Status);
             var memUsedGb = BytesToGiB(guest.MemoryUsedBytes).ToString("F2", CultureInfo.InvariantCulture);
             var memMaxGb = BytesToGiB(guest.MemoryMaxBytes).ToString("F2", CultureInfo.InvariantCulture);
 
+            var nodeTag = includeNodeName && !string.IsNullOrEmpty(guest.NodeName)
+                ? $" · {guest.NodeName}"
+                : string.Empty;
+
+            var statusLine = !string.IsNullOrEmpty(guest.NodeName)
+                ? $"State: {statusLabel}  |  {guest.TypeBadge} {guest.VmId} @ {guest.NodeName}"
+                : $"State: {statusLabel}  |  Type: {guest.TypeBadge} (ID {guest.VmId})";
+
             return new ProxmoxGuestUiItem
             {
                 GuestKey = guest.GuestKey,
                 Name = guest.Name,
-                DisplayLabel = $"[{guest.TypeBadge} {guest.VmId}] {guest.Name} ({statusLabel})",
-                Subtitle = $"{guest.TypeBadge} {guest.VmId} · {statusLabel}",
-                StatusLine = $"State: {statusLabel}  |  Type: {guest.TypeBadge} (ID {guest.VmId})",
+                DisplayLabel = $"[{guest.TypeBadge} {guest.VmId}{nodeTag}] {guest.Name} ({statusLabel})",
+                Subtitle = $"{guest.TypeBadge} {guest.VmId}{nodeTag} · {statusLabel}",
+                StatusLine = statusLine,
                 ResourcesLine = guest.IsRunning
                     ? $"CPU: {guest.CpuPercent.ToString("F1", CultureInfo.InvariantCulture)}%  |  RAM: {memUsedGb} / {memMaxGb} GiB"
                     : $"Allocated RAM: {memMaxGb} GiB",

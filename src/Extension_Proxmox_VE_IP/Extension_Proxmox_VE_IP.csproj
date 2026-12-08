@@ -6,9 +6,9 @@
     <LangVersion>latest</LangVersion>
     <Deterministic>true</Deterministic>
     <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
-    <Version>1.0.0</Version>
-    <AssemblyVersion>1.0.0.0</AssemblyVersion>
-    <FileVersion>1.0.0.0</FileVersion>
+    <Version>1.1.0</Version>
+    <AssemblyVersion>1.1.0.0</AssemblyVersion>
+    <FileVersion>1.1.0.0</FileVersion>
     <Authors>Wilkin Melendez</Authors>
     <Product>Crestron Home Proxmox VE Driver</Product>
     <Description>Crestron Home Extension Driver for Proxmox VE (Node telemetry, QEMU VM &amp; LXC container management via local HTTPS REST API)</Description>

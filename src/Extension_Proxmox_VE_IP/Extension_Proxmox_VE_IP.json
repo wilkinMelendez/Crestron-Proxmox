@@ -6,10 +6,10 @@
       "DeviceType": "Utility",
       "Manufacturer": "Proxmox",
       "BaseModel": "Proxmox VE Node",
-      "VersionDate": "2026-12-07 16:20:00.000",
-      "DriverVersion": "1.0.0",
+      "VersionDate": "2026-12-07 18:20:00.000",
+      "DriverVersion": "1.1.0",
       "SdkVersion": "16.00.000",
-      "Description": "Crestron Home Extension Driver for Proxmox VE Node monitoring and QEMU VM / LXC container power control over local HTTPS REST API",
+      "Description": "Crestron Home Extension Driver for Proxmox VE Cluster & Nodes (multi-node telemetry, QEMU VM & LXC container power control over local HTTPS REST API)",
       "Guid": "a4d91e52-6c38-4b7f-9e12-8f204c7d3b61",
       "DependencyGroup": "",
       "Developer": {
@@ -90,8 +90,8 @@
       {
         "TypeName": "Custom",
         "ParameterId": "NodeName",
-        "Label": "Node Name (optional, blank = auto-detect)",
-        "Description": "Target Proxmox node name (e.g. pve). Leave blank to automatically use the first online node.",
+        "Label": "Node Name (blank or '*' = Full Cluster)",
+        "Description": "Leave blank or enter '*' to monitor and control all nodes, VMs, and containers in the Proxmox cluster. Enter a specific node name (e.g. pve02) to target only that single node.",
         "Persistent": true,
         "RequiredForConnection": "None",
         "Data": {
